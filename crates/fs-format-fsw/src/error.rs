@@ -12,6 +12,12 @@ use crate::FORMAT_NAME;
 /// The longest piece of an offending place kept in a refusal, in bytes.
 const PLACE_MAX: usize = 64;
 
+/// A character that must not reach a log or a terminal through a refusal: a control character, or a zero-width or bidirectional format character.
+fn is_unsafe(c: char) -> bool {
+    c.is_control()
+        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
+}
+
 /// One fault of a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -66,10 +72,10 @@ impl WorkflowError {
     }
 
     pub(crate) fn at(problem: Problem, place: &str) -> Self {
-        // The place is text from the file: a control character would reach a log or a terminal through the refusal, so it becomes `?`.
+        // The place is text from the file: a control or bidi-format character would reach a log or a terminal through the refusal, so it becomes `?`.
         let clean: String = place
             .chars()
-            .map(|c| if c.is_control() { '?' } else { c })
+            .map(|c| if is_unsafe(c) { '?' } else { c })
             .collect();
         let cut = clean
             .char_indices()

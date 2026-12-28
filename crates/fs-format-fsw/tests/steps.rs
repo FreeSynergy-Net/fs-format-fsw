@@ -241,3 +241,17 @@ fn a_place_with_control_characters_is_cleaned_and_bounded() {
     assert!(!place.chars().any(char::is_control));
     assert!(!error.to_string().chars().any(char::is_control));
 }
+
+#[test]
+fn a_bidi_character_in_a_place_is_replaced() {
+    let text = "call = \"word:1@module\"\n[with]\n\"bad\\u202Ename\" = \"v\"\n";
+    let error = read_call_step(text).expect_err("not a parameter name");
+    assert_eq!(error.place(), Some("bad?name"));
+}
+
+#[test]
+fn a_reference_inside_a_list_item_stays_a_literal() {
+    let text = "call = \"word:1@module\"\n[with]\nlist = [\"${ .input.x }\"]\n";
+    let step = read_call_step(text).expect("a literal list");
+    assert!(matches!(step.args()[0].1, Arg::Literal(_)));
+}

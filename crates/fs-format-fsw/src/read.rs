@@ -31,7 +31,7 @@ pub struct CallStep {
     args: Vec<(ParamName, Arg)>,
 }
 
-/// Reads one call step: a TOML table with `call = "function:version@namespace"` and, optionally, `with` (a table of arguments).
+/// Reads one call step (a `${ }` inside a list item is NOT a reference: only a whole text argument is scanned, so a list item stays a literal text): a TOML table with `call = "function:version@namespace"` and, optionally, `with` (a table of arguments).
 ///
 /// # Errors
 /// A [`WorkflowError`]: a text over [`STEP_MAX`], no table, an unknown key, a missing or ill-formed call, a name in `with` that is no
