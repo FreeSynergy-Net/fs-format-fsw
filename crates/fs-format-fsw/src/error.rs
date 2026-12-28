@@ -15,7 +15,7 @@ const PLACE_MAX: usize = 64;
 /// A character that must not reach a log or a terminal through a refusal: a control character, or a zero-width or bidirectional format character.
 fn is_unsafe(c: char) -> bool {
     c.is_control()
-        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
+        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2028}' | '\u{2029}' | '\u{061C}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
 }
 
 /// One fault of a step.
