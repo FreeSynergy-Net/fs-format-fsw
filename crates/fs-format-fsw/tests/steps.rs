@@ -230,3 +230,14 @@ fn w13_the_core_spellings_of_a_reference_are_read_and_give_the_core_type() {
         ]
     );
 }
+
+#[test]
+fn a_place_with_control_characters_is_cleaned_and_bounded() {
+    let key = format!("bad\\u001b[31m{}", "x".repeat(200));
+    let text = format!("call = \"word:1@module\"\n[with]\n\"{key}\" = \"v\"\n");
+    let error = read_call_step(&text).expect_err("not a parameter name");
+    let place = error.place().expect("a place");
+    assert!(place.len() <= 64);
+    assert!(!place.chars().any(char::is_control));
+    assert!(!error.to_string().chars().any(char::is_control));
+}

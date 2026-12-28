@@ -66,7 +66,12 @@ impl WorkflowError {
     }
 
     pub(crate) fn at(problem: Problem, place: &str) -> Self {
-        let cut = place
+        // The place is text from the file: a control character would reach a log or a terminal through the refusal, so it becomes `?`.
+        let clean: String = place
+            .chars()
+            .map(|c| if c.is_control() { '?' } else { c })
+            .collect();
+        let cut = clean
             .char_indices()
             .map(|(at, c)| at + c.len_utf8())
             .take_while(|end| *end <= PLACE_MAX)
@@ -74,7 +79,7 @@ impl WorkflowError {
             .unwrap_or(0);
         Self {
             problem,
-            place: (!place.is_empty()).then(|| place[..cut].to_owned()),
+            place: (!clean.is_empty()).then(|| clean[..cut].to_owned()),
         }
     }
 
