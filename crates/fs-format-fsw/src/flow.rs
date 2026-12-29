@@ -218,8 +218,8 @@ impl Flow {
         }
         let mut ids = BTreeSet::new();
         for step in &self.steps {
-            if !text_ok(&step.id) {
-                return Err(WorkflowError::at(Problem::FlowName, &step.id));
+            if !field_ok(&step.id) {
+                return Err(WorkflowError::at(Problem::FlowStepId, &step.id));
             }
             if !ids.insert(step.id.as_str()) {
                 return Err(WorkflowError::at(Problem::FlowStepTwice, &step.id));

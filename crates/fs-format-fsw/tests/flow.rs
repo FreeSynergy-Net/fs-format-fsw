@@ -275,9 +275,18 @@ fn a_reference_to_a_step_that_is_not_in_the_flow_is_refused() {
 }
 
 #[test]
-fn the_flow_name_and_a_step_id_refuse_zero_width_and_bidi_characters() {
+fn the_flow_name_refuses_zero_width_and_bidi_characters_and_a_step_id_is_an_ascii_key() {
     let name = with("name = \"check-then-build\"", "name = \"check\\u200Bthen\"");
     assert_eq!(refused(&name).problem(), &fs_format_fsw::Problem::FlowName);
     let id = FLOW.replace("id = \"decide\"", "id = \"dec\\u202Eide\"");
-    assert_eq!(refused(&id).problem(), &fs_format_fsw::Problem::FlowName);
+    assert_eq!(refused(&id).problem(), &fs_format_fsw::Problem::FlowStepId);
+    // A look-alike letter (Cyrillic a) or an upper-case letter is no step id: ids are reference targets.
+    for bad in ["d\u{435}cide", "Decide", "1decide", "de cide"] {
+        let text = FLOW.replace("id = \"decide\"", &format!("id = \"{bad}\""));
+        assert_eq!(
+            refused(&text).problem(),
+            &fs_format_fsw::Problem::FlowStepId,
+            "{bad}"
+        );
+    }
 }

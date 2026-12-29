@@ -63,6 +63,8 @@ pub enum Problem {
     FlowKeyProfile,
     /// The name of the flow or the id of a step is no name.
     FlowName,
+    /// A step id that is no ASCII key (lower case, digits, `-`, `_`): it is a reference target, so no look-alike letters.
+    FlowStepId,
     /// A step id used twice.
     FlowStepTwice,
     /// A step without exactly one action key (`call` or `switch`), or `otherwise` on a `call`.
@@ -169,6 +171,7 @@ impl fmt::Display for Problem {
             Self::FlowProfile => f.write_str("the profile does not exist (data, process)"),
             Self::FlowKeyProfile => f.write_str("`actor` and `gate` belong to the profile process"),
             Self::FlowName => f.write_str("a name or an id"),
+            Self::FlowStepId => f.write_str("a step id is a lower case ASCII key"),
             Self::FlowStepTwice => f.write_str("a step id is there twice"),
             Self::FlowAction => f.write_str("exactly one action key (call or switch) is needed, and `otherwise` belongs to a switch"),
             Self::FlowThen => f.write_str("names no step of this flow"),
