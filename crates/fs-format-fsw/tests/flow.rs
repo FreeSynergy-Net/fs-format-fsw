@@ -273,3 +273,11 @@ fn a_reference_to_a_step_that_is_not_in_the_flow_is_refused() {
     );
     assert!(read_flow(&known).is_ok());
 }
+
+#[test]
+fn the_flow_name_and_a_step_id_refuse_zero_width_and_bidi_characters() {
+    let name = with("name = \"check-then-build\"", "name = \"check\\u200Bthen\"");
+    assert_eq!(refused(&name).problem(), &fs_format_fsw::Problem::FlowName);
+    let id = FLOW.replace("id = \"decide\"", "id = \"dec\\u202Eide\"");
+    assert_eq!(refused(&id).problem(), &fs_format_fsw::Problem::FlowName);
+}

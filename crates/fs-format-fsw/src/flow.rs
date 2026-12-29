@@ -196,7 +196,7 @@ impl Flow {
         {
             return Err(WorkflowError::new(Problem::FlowTooMany));
         }
-        if !name_ok(&self.name) {
+        if !text_ok(&self.name) {
             return Err(WorkflowError::at(Problem::FlowName, &self.name));
         }
         if self.steps.is_empty() {
@@ -218,7 +218,7 @@ impl Flow {
         }
         let mut ids = BTreeSet::new();
         for step in &self.steps {
-            if !name_ok(&step.id) {
+            if !text_ok(&step.id) {
                 return Err(WorkflowError::at(Problem::FlowName, &step.id));
             }
             if !ids.insert(step.id.as_str()) {
