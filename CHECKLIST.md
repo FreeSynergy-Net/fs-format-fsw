@@ -6,3 +6,4 @@
 4. Case row `surfaces-workflow-step`: a step and the command line give the same Command bytes (the pins in tests/steps.rs move with the code).
 5. Repo-graph layer row, tool kit check, CI patch commit.
 6. Move, not copy: the readers in the workflow module (`fs-workflow-notation`) are deleted in the same wave this crate is released and the module switches; never two released readers.
+7. A reference to a step must name an EARLIER step (today it must only name a step of the flow); decide with the runner's order rule and add the row.

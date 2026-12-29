@@ -6,11 +6,16 @@
 
 use std::collections::BTreeSet;
 
-use crate::CallStep;
-use crate::error::{Problem, WorkflowError};
+use crate::error::{Problem, WorkflowError, is_unsafe};
+use crate::{Arg, CallStep};
+use fs_core_value::ContextRef;
 
 /// The longest id of a step or name of a flow, in characters.
 pub const NAME_MAX: usize = 128;
+/// The most steps of one flow (compiled; a setting may only lower it).
+pub const STEPS_MAX: usize = 1000;
+/// The most arms of one switch (compiled; a setting may only lower it).
+pub const ARMS_MAX: usize = 64;
 /// The longest name of a field in a test, in bytes.
 pub const FIELD_MAX: usize = 64;
 
@@ -163,6 +168,11 @@ fn name_ok(text: &str) -> bool {
     !text.is_empty() && text.chars().count() <= NAME_MAX && !text.chars().any(char::is_control)
 }
 
+/// A header text, an actor or a gate: not empty, bounded, and no control, zero-width or bidirectional character.
+fn text_ok(text: &str) -> bool {
+    name_ok(text) && !text.chars().any(is_unsafe)
+}
+
 fn field_ok(text: &str) -> bool {
     let mut chars = text.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase())
@@ -178,11 +188,33 @@ impl Flow {
     /// # Errors
     /// A [`WorkflowError`] naming the first fault and its place.
     pub fn check(&self) -> Result<(), WorkflowError> {
+        if self.steps.len() > STEPS_MAX
+            || self
+                .steps
+                .iter()
+                .any(|s| matches!(&s.action, Action::Switch { arms, .. } if arms.len() > ARMS_MAX))
+        {
+            return Err(WorkflowError::new(Problem::FlowTooMany));
+        }
         if !name_ok(&self.name) {
             return Err(WorkflowError::at(Problem::FlowName, &self.name));
         }
         if self.steps.is_empty() {
             return Err(WorkflowError::new(Problem::FlowNoStep));
+        }
+        for text in [
+            &self.version,
+            &self.binding.program,
+            &self.binding.kind,
+            &self.binding.word,
+            &self.binding.variant,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !text_ok(text) {
+                return Err(WorkflowError::at(Problem::FlowText, text));
+            }
         }
         let mut ids = BTreeSet::new();
         for step in &self.steps {
@@ -202,8 +234,22 @@ impl Flow {
             if self.profile == Profile::Data && (step.actor.is_some() || step.gate.is_some()) {
                 return Err(WorkflowError::at(Problem::FlowKeyProfile, &step.id));
             }
+            for text in [&step.actor, &step.gate].into_iter().flatten() {
+                if !text_ok(text) {
+                    return Err(WorkflowError::at(Problem::FlowText, &step.id));
+                }
+            }
             if let Some(next) = &step.then {
                 goes(next, &step.id)?;
+            }
+            if let Action::Call(call) = &step.action {
+                for (name, arg) in call.args() {
+                    if let Arg::Context(ContextRef::Step { step: asked, .. }) = arg
+                        && !ids.contains(asked.to_string().as_str())
+                    {
+                        return Err(WorkflowError::at(Problem::FlowRef, name.as_str()));
+                    }
+                }
             }
             if let Action::Switch { arms, otherwise } = &step.action {
                 for arm in arms {

@@ -16,7 +16,8 @@ pub use call::CallText;
 pub use context::scan_reference;
 pub use error::{Problem, WorkflowError};
 pub use flow::{
-    Action, Answer, Arm, Binding, FIELD_MAX, Flow, FlowStep, NAME_MAX, Next, Profile, When,
+    ARMS_MAX, Action, Answer, Arm, Binding, FIELD_MAX, Flow, FlowStep, NAME_MAX, Next, Profile,
+    STEPS_MAX, When,
 };
 pub use flow_read::{FLOW_FORMAT, read_flow};
 pub use flow_write::write_flow;

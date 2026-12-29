@@ -211,3 +211,62 @@ fn what_is_written_names_the_format_first_and_keeps_the_order() {
     assert_eq!(ids, ["check", "decide", "build"]);
     assert_eq!(flow.steps[1].then, Some(Next::End));
 }
+
+#[test]
+fn texts_of_the_header_and_of_a_step_are_bounded_and_clean() {
+    for bad in [
+        with("version = \"1\"", "version = \"\""),
+        with(
+            "version = \"1\"",
+            &format!("version = \"{}\"", "v".repeat(200)),
+        ),
+        with("for = \"fs-code\"", "for = \"fs\\u202Ecode\""),
+        with("actor = \"seat\"", "actor = \"se\\u0007at\""),
+        with("gate = \"confirmed\"", "gate = \"\""),
+    ] {
+        assert_eq!(
+            refused(&bad).problem(),
+            &fs_format_fsw::Problem::FlowText,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn the_number_of_steps_and_arms_has_a_ceiling() {
+    let mut text =
+        String::from("format = \"fsw/1\"\n\n[workflow]\nname = \"x\"\nprofile = \"data\"\n");
+    for n in 0..=fs_format_fsw::STEPS_MAX {
+        text.push_str(&format!(
+            "\n[[step]]\nid = \"s{n}\"\ncall = \"check:1@build\"\n"
+        ));
+    }
+    assert_eq!(
+        refused(&text).problem(),
+        &fs_format_fsw::Problem::FlowTooMany
+    );
+    let mut arms = String::from(
+        "format = \"fsw/1\"\n\n[workflow]\nname = \"x\"\nprofile = \"data\"\n\n[[step]]\nid = \"a\"\ncall = \"check:1@build\"\n\n[[step]]\nid = \"b\"\n",
+    );
+    for _ in 0..=fs_format_fsw::ARMS_MAX {
+        arms.push_str("\n[[step.switch]]\nthen = \"end\"\n\n[step.switch.when]\ntest = \"answer\"\nstep = \"a\"\nequals = \"yes\"\n");
+    }
+    assert_eq!(
+        refused(&arms).problem(),
+        &fs_format_fsw::Problem::FlowTooMany
+    );
+}
+
+#[test]
+fn a_reference_to_a_step_that_is_not_in_the_flow_is_refused() {
+    let text = with(
+        r#"kind = { ref = "input.kind" }"#,
+        r#"kind = { ref = "step.nowhere.errors" }"#,
+    );
+    assert_eq!(refused(&text).problem(), &fs_format_fsw::Problem::FlowRef);
+    let known = with(
+        r#"kind = { ref = "input.kind" }"#,
+        r#"kind = { ref = "step.build.errors" }"#,
+    );
+    assert!(read_flow(&known).is_ok());
+}

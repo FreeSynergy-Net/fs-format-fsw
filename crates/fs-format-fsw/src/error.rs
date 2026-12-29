@@ -13,7 +13,7 @@ use crate::FORMAT_NAME;
 const PLACE_MAX: usize = 64;
 
 /// A character that must not reach a log or a terminal through a refusal: a control character, or a zero-width or bidirectional format character.
-fn is_unsafe(c: char) -> bool {
+pub(crate) fn is_unsafe(c: char) -> bool {
     c.is_control()
         || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2028}' | '\u{2029}' | '\u{061C}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
 }
@@ -73,6 +73,12 @@ pub enum Problem {
     FlowArm,
     /// The flow has no step.
     FlowNoStep,
+    /// More steps in the flow, or more arms in a switch, than the compiled ceiling.
+    FlowTooMany,
+    /// A text of the header, an actor or a gate that is empty, too long, or holds a control, zero-width or bidirectional character.
+    FlowText,
+    /// A reference to a step that is no step of the flow.
+    FlowRef,
     /// The command refuses what was read (an empty item, a bound, a name twice).
     Command(CommandError),
 }
@@ -168,6 +174,9 @@ impl fmt::Display for Problem {
             Self::FlowThen => f.write_str("names no step of this flow"),
             Self::FlowArm => f.write_str("an arm needs a typed `when` of a test that exists (answer, field)"),
             Self::FlowNoStep => f.write_str("the flow has no step"),
+            Self::FlowTooMany => f.write_str("more steps or arms than the ceiling"),
+            Self::FlowText => f.write_str("a text of the flow is empty, too long or holds an unsafe character"),
+            Self::FlowRef => f.write_str("a reference names no step of this flow"),
             Self::Command(error) => error.fmt(f),
         }
     }

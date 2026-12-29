@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::CallStep;
 use crate::error::{Problem, WorkflowError};
-use crate::flow::{Action, Answer, Arm, Binding, Flow, FlowStep, Next, Profile, When};
+use crate::flow::{Action, Answer, Arm, Binding, Flow, FlowStep, Next, Profile, STEPS_MAX, When};
 
 /// The format key of the first line.
 pub const FLOW_FORMAT: &str = "fsw/1";
@@ -132,6 +132,9 @@ fn step_of(raw: RawStep) -> Result<FlowStep, WorkflowError> {
 pub fn read_flow(text: &str) -> Result<Flow, WorkflowError> {
     let file: RawFile =
         parse_toml(text, FLOW_FORMAT).map_err(|_| WorkflowError::new(Problem::FlowFile))?;
+    if file.step.len() > STEPS_MAX {
+        return Err(WorkflowError::new(Problem::FlowTooMany));
+    }
     let profile = match file.workflow.profile.as_str() {
         "data" => Profile::Data,
         "process" => Profile::Process,
