@@ -88,7 +88,7 @@ fn a_reference_with_other_keys_or_a_bad_body_is_refused() {
         r#"kind = { ref = "input.kind", extra = "x" }"#,
         r#"kind = { ref = "subject" }"#,
         r#"kind = { ref = "input" }"#,
-        r#"kind = { ref = 3 }"#,
+        "kind = { ref = 3 }",
         r#"kind = { other = "input.kind" }"#,
     ] {
         let text = with(r#"kind = { ref = "input.kind" }"#, bad);
