@@ -234,12 +234,15 @@ fn texts_of_the_header_and_of_a_step_are_bounded_and_clean() {
 
 #[test]
 fn the_number_of_steps_and_arms_has_a_ceiling() {
+    use std::fmt::Write;
     let mut text =
         String::from("format = \"fsw/1\"\n\n[workflow]\nname = \"x\"\nprofile = \"data\"\n");
     for n in 0..=fs_format_fsw::STEPS_MAX {
-        text.push_str(&format!(
+        write!(
+            text,
             "\n[[step]]\nid = \"s{n}\"\ncall = \"check:1@build\"\n"
-        ));
+        )
+        .unwrap();
     }
     assert_eq!(
         refused(&text).problem(),
