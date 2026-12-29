@@ -58,6 +58,8 @@ dependencies = [
  "fs-core-value",
  "fs-format-command-line",
  "fs-format-synonyms",
+ "fs-format-toml",
+ "serde",
  "toml",
 ]
 
@@ -80,6 +82,15 @@ dependencies = [
  "fs-core-format",
  "fs-core-value",
  "fs-format-synonyms",
+]
+
+[[package]]
+name = "fs-format-toml"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-format-toml?rev=96e52608aed4545a5e0c278c0b758d295df6c769#96e52608aed4545a5e0c278c0b758d295df6c769"
+dependencies = [
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -251,8 +262,3 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 name = "fs-core-time"
 version = "0.4.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=d17fbc62628d60e324f668cc704035f4ab375ca7#d17fbc62628d60e324f668cc704035f4ab375ca7"
-
-[[patch.unused]]
-name = "fs-format-toml"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-format-toml?rev=96e52608aed4545a5e0c278c0b758d295df6c769#96e52608aed4545a5e0c278c0b758d295df6c769"

@@ -61,7 +61,7 @@ pub fn read_call_step(text: &str) -> Result<CallStep, WorkflowError> {
             for (name_text, value) in with {
                 let name = ParamName::parse(name_text)
                     .map_err(|_| WorkflowError::at(Problem::ParamName, name_text))?;
-                args.push((name, arg_of(name_text, value)?));
+                args.push((name, arg_of(name_text, value, Spelling::Text)?));
             }
         }
         Some(_) => return Err(WorkflowError::at(Problem::WithNotTable, "with")),
@@ -69,8 +69,42 @@ pub fn read_call_step(text: &str) -> Result<CallStep, WorkflowError> {
     Ok(CallStep { call, args })
 }
 
-fn arg_of(name: &str, value: &Value) -> Result<Arg, WorkflowError> {
+/// The notation of a step as a TEXT may spell a reference `${ ... }`; the flow file never does (a reference there is the table `{ ref = "..." }`).
+#[derive(Clone, Copy)]
+pub(crate) enum Spelling {
+    /// `${ ... }` as the whole text is a reference.
+    Text,
+    /// `${ ... }` is refused; a reference is the table `{ ref = "<body>" }`.
+    Table,
+}
+
+/// The reference of the table `{ ref = "<body>" }`: `input.<name>` or `step.<id>.<field>`, nothing else.
+fn ref_of(name: &str, table: &toml::Table) -> Result<ContextRef, WorkflowError> {
+    let refused = || WorkflowError::at(Problem::RefTable, name);
+    let (key, body) = table.iter().next().ok_or_else(refused)?;
+    let Value::String(body) = body else {
+        return Err(refused());
+    };
+    if table.len() != 1
+        || key != "ref"
+        || !(body.starts_with("input.") || body.starts_with("step."))
+    {
+        return Err(refused());
+    }
+    ContextRef::parse(&format!(".{body}")).map_err(|_| refused())
+}
+
+fn arg_of(name: &str, value: &Value, spelling: Spelling) -> Result<Arg, WorkflowError> {
     match value {
+        Value::Table(table) if matches!(spelling, Spelling::Table) => {
+            ref_of(name, table).map(Arg::Context)
+        }
+        Value::String(text) if matches!(spelling, Spelling::Table) => {
+            if text.starts_with("${") && text.ends_with('}') {
+                return Err(WorkflowError::at(Problem::ContextForm, name));
+            }
+            Ok(Arg::Literal(Param::Text(text.clone())))
+        }
         Value::String(text) => {
             match scan_reference(text).map_err(|e| WorkflowError::at(e.problem().clone(), name))? {
                 Some(reference) => Ok(Arg::Context(reference)),
@@ -94,6 +128,18 @@ fn arg_of(name: &str, value: &Value) -> Result<Arg, WorkflowError> {
 }
 
 impl CallStep {
+    /// The step of a flow file: the text of its `call` and its `with` table, whose references are the tables `{ ref = "..." }`.
+    pub(crate) fn from_flow(call: &str, with: Option<&toml::Table>) -> Result<Self, WorkflowError> {
+        let call = CallText::parse(call)?;
+        let mut args = Vec::new();
+        for (name_text, value) in with.into_iter().flatten() {
+            let name = ParamName::parse(name_text)
+                .map_err(|_| WorkflowError::at(Problem::ParamName, name_text))?;
+            args.push((name, arg_of(name_text, value, Spelling::Table)?));
+        }
+        Ok(Self { call, args })
+    }
+
     /// What the step calls.
     #[must_use]
     pub const fn call(&self) -> &CallText {

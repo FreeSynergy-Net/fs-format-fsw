@@ -7,11 +7,19 @@
 mod call;
 mod context;
 mod error;
+mod flow;
+mod flow_read;
+mod flow_write;
 mod read;
 
 pub use call::CallText;
 pub use context::scan_reference;
 pub use error::{Problem, WorkflowError};
+pub use flow::{
+    Action, Answer, Arm, Binding, FIELD_MAX, Flow, FlowStep, NAME_MAX, Next, Profile, When,
+};
+pub use flow_read::{FLOW_FORMAT, read_flow};
+pub use flow_write::write_flow;
 pub use read::{Arg, CallStep, STEP_MAX, read_call_step};
 
 /// The name of this format in a refusal (`workflow-syntax`).

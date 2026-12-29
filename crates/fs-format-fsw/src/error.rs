@@ -52,6 +52,27 @@ pub enum Problem {
     ContextUnresolved,
     /// A reference to the context that is not `${ $context.<step>.<field> }`.
     ContextForm,
+    /// A table in an argument position that is no reference: more keys than `ref`, a `ref` that is no text, or a body that is not
+    /// `input.<name>` or `step.<id>.<field>`.
+    RefTable,
+    /// The flow file does not fit its shape (no `format = "fsw/1"` first, an unknown key, a missing key, a wrong type, too long).
+    FlowFile,
+    /// The profile of the flow is neither `data` nor `process`.
+    FlowProfile,
+    /// `actor` or `gate` in a flow of the profile `data`.
+    FlowKeyProfile,
+    /// The name of the flow or the id of a step is no name.
+    FlowName,
+    /// A step id used twice.
+    FlowStepTwice,
+    /// A step without exactly one action key (`call` or `switch`), or `otherwise` on a `call`.
+    FlowAction,
+    /// A `then` or `otherwise` that names no step of the flow (and is not `end`).
+    FlowThen,
+    /// An arm without a typed `when`, a test that does not exist, or a `when` that is not well formed.
+    FlowArm,
+    /// The flow has no step.
+    FlowNoStep,
     /// The command refuses what was read (an empty item, a bound, a name twice).
     Command(CommandError),
 }
@@ -137,6 +158,16 @@ impl fmt::Display for Problem {
             Self::ListItemNotText => f.write_str("a list item is not a text"),
             Self::ContextUnresolved => f.write_str("a reference to the context is not resolved"),
             Self::ContextForm => f.write_str("a reference to the context is not well formed"),
+            Self::RefTable => f.write_str("a reference is written { ref = \"input.<name>\" } or { ref = \"step.<id>.<field>\" } and nothing else"),
+            Self::FlowFile => f.write_str("the file is no flow of the format fsw/1"),
+            Self::FlowProfile => f.write_str("the profile does not exist (data, process)"),
+            Self::FlowKeyProfile => f.write_str("`actor` and `gate` belong to the profile process"),
+            Self::FlowName => f.write_str("a name or an id"),
+            Self::FlowStepTwice => f.write_str("a step id is there twice"),
+            Self::FlowAction => f.write_str("exactly one action key (call or switch) is needed, and `otherwise` belongs to a switch"),
+            Self::FlowThen => f.write_str("names no step of this flow"),
+            Self::FlowArm => f.write_str("an arm needs a typed `when` of a test that exists (answer, field)"),
+            Self::FlowNoStep => f.write_str("the flow has no step"),
             Self::Command(error) => error.fmt(f),
         }
     }
